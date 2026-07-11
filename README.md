@@ -15,8 +15,9 @@ D1-backed collection API, a poster gallery with search, sort (recently added /
 title / year) and a genre filter, a movie detail view, an "Add movie" flow that
 searches OMDb by title, a barcode scan flow (camera → UPC lookup via UPCitemdb
 → OMDb candidates → confirm), and unit tests for the function helpers
-(`npm test`). What's left is the one-time Cloudflare setup below and connecting
-the repo for deploys. See [`PLAN.md`](./PLAN.md) for the full phase checklist.
+(`npm test`). Pushes to `master` auto-deploy via GitHub Actions once the two
+repository secrets below are set. What's left is the one-time Cloudflare setup
+below. See [`PLAN.md`](./PLAN.md) for the full phase checklist.
 
 Barcode lookups use UPCitemdb's keyless trial endpoint by default (rate-limited
 to ~100/day); set `UPC_PROVIDER_KEY` to use the paid endpoint instead. If a
@@ -82,9 +83,19 @@ wrangler pages secret put SESSION_SECRET     # long random string, e.g. `openssl
 
 Then either:
 
-- **Git-connected (recommended):** in the Cloudflare dashboard, create a Pages
-  project from this repo (build command `npm run build`, output dir `dist`).
-  Every push to the default branch auto-deploys.
+- **GitHub Actions (recommended):** every push to `master` auto-deploys via
+  [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml), which runs
+  the tests, builds, applies D1 migrations, and deploys with
+  `wrangler pages deploy` (direct upload — no Cloudflare Git connection needed).
+  One-time setup: add two repository secrets under
+  **Settings → Secrets and variables → Actions**:
+  - `CLOUDFLARE_ACCOUNT_ID` — shown in the Cloudflare dashboard sidebar under
+    Workers & Pages.
+  - `CLOUDFLARE_API_TOKEN` — create at **My Profile → API Tokens** with
+    account-level **Cloudflare Pages: Edit** and **D1: Edit** permissions.
+
+  The Pages project's production branch must be `master` (it is for projects
+  first created by `wrangler pages deploy` from this repo).
 - **Manual:** `npm run deploy` builds and pushes `dist/` + `functions/` with
   `wrangler pages deploy`.
 

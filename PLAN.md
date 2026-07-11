@@ -126,12 +126,15 @@ All data routes require a valid session cookie (401 otherwise).
       so failures can be reported from a phone without remote debugging.
 
 ### Phase 6 — Deploy & polish
-- [ ] Connect repo to Cloudflare Pages (auto-deploy on push) or `wrangler pages deploy`.
-      *(Owner action — steps documented in README's deploy section.)*
+- [x] Auto-deploy on push to `master` via GitHub Actions
+      (`.github/workflows/deploy.yml`: test → build → D1 migrations →
+      `wrangler pages deploy`). *(Owner action remaining: add the
+      `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` repo secrets — steps in
+      README's deploy section.)*
 - [ ] Set production secrets (`wrangler pages secret put` for OMDb/UPC/password/session).
       *(Owner action — documented in README; UPC key is optional.)*
-- [ ] Apply D1 migrations to the production database (`npm run db:migrate`).
-      *(Owner action — documented in README.)*
+- [ ] Apply D1 migrations to the production database (`npm run db:migrate` once,
+      or let the deploy workflow do it). *(Owner action — documented in README.)*
 - [x] Loading / error states across all flows; movie detail view (click a card
       for plot, genre, director, cast, rating, barcode, date added).
 - [x] Sort options (title, year, date added) and genre filter.
