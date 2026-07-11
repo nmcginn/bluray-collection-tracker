@@ -1,5 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { searchTitles, addMovie, lookupBarcode } from '../lib/api.js';
+import { logDiag } from '../lib/diag.js';
+import DevInfo from './DevInfo.jsx';
 
 // Lazy: the zxing decoder is ~400 kB and only needed once scanning starts.
 const BarcodeScanner = lazy(() => import('./BarcodeScanner.jsx'));
@@ -42,8 +44,14 @@ export default function AddMovie({ ownedIds, onAdded }) {
     setResults(null);
     setScanNote(null);
     setLookingUp(true);
+    logDiag('lookup-start', { barcode: code });
     try {
       const res = await lookupBarcode(code);
+      logDiag('lookup-ok', {
+        product_title: res.product_title,
+        query: res.query,
+        results: res.results.length,
+      });
       setQuery(res.query);
       setResults(res.results);
       setScanNote(
@@ -53,6 +61,7 @@ export default function AddMovie({ ownedIds, onAdded }) {
       );
     } catch (err) {
       const info = err.body || {};
+      logDiag('lookup-error', { status: err.status || null, message: err.message, body: info });
       setQuery(info.query || '');
       setScanNote(
         `${err.message}. Search by title instead — barcode ${code} is saved with whatever you add.`
@@ -166,6 +175,8 @@ export default function AddMovie({ ownedIds, onAdded }) {
           )}
         </>
       )}
+
+      <DevInfo />
     </section>
   );
 }

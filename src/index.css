@@ -226,6 +226,100 @@ button:disabled {
   display: block;
 }
 
+.scanner-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* Developer info: deliberately understated — looks like a footnote link, not a
+   feature. Expands into a scrollable diagnostics log sized for phone screens. */
+.dev-info-toggle {
+  display: block;
+  margin-top: 1rem;
+  padding: 0;
+  background: none;
+  border: none;
+  color: #5a5f6c;
+  font-size: 0.75rem;
+  text-decoration: underline;
+}
+
+.dev-info-toggle:hover {
+  background: none;
+  color: #a0a0a8;
+}
+
+.dev-info {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: #12141a;
+  border: 1px solid #2a2e38;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  color: #a0a0a8;
+}
+
+.dev-info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.dev-info-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.dev-info-actions button {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+.dev-info-env {
+  margin: 0 0 0.75rem;
+}
+
+.dev-info-env div {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.dev-info-env dt {
+  flex-shrink: 0;
+  color: #5a5f6c;
+}
+
+.dev-info-env dd {
+  margin: 0;
+  word-break: break-word;
+  min-width: 0;
+}
+
+.dev-info-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.dev-info-log li {
+  padding: 0.2rem 0;
+  border-top: 1px solid #1a1d24;
+  word-break: break-word;
+}
+
+.dev-info-time {
+  color: #5a5f6c;
+}
+
 .add-movie-barcode {
   display: flex;
   align-items: center;

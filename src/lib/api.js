@@ -16,6 +16,7 @@ async function request(path, options = {}) {
   if (!res.ok) {
     const message = (body && body.error) || `Request failed (${res.status})`;
     const err = new Error(message);
+    err.status = res.status;
     err.body = body; // e.g. /api/lookup failures include barcode/product_title
     throw err;
   }

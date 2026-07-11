@@ -94,4 +94,11 @@ describe('lookupBarcode', () => {
       'Barcode lookup failed (500)'
     );
   });
+
+  it('includes the provider message in server errors when present', async () => {
+    mockFetch({ code: 'EXCEED_LIMIT', message: 'exceeded request limit' }, { status: 403 });
+    await expect(lookupBarcode({}, '085391163926')).rejects.toThrow(
+      'Barcode lookup failed (403: exceeded request limit)'
+    );
+  });
 });

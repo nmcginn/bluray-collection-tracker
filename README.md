@@ -23,13 +23,25 @@ to ~100/day); set `UPC_PROVIDER_KEY` to use the paid endpoint instead. If a
 lookup fails, the UI falls back to manual title search and still saves the
 scanned barcode with the movie you pick.
 
+### Troubleshooting scanning
+
+The scanner requests 1080p video, restricts decoding to UPC/EAN with zxing's
+`TRY_HARDER` mode (handles rotated barcodes), asks for continuous autofocus,
+and offers a **Switch camera** button on multi-lens phones (some start on a
+lens that can't focus at barcode distance). If scanning still fails, tap the
+small **Developer info** link at the bottom of the Add Movie panel: it shows
+whether the page is a secure context (camera requires HTTPS), which camera and
+resolution are in use, every decode/lookup event, and a **Copy report** button
+for pasting the log into a bug report. Nothing in the panel is sent anywhere
+automatically.
+
 ## Tech stack
 
 - **Frontend:** React + Vite (static, served by Cloudflare Pages)
 - **API:** Cloudflare Pages Functions (Workers runtime) in `functions/`
 - **Database:** Cloudflare D1 (SQLite), bound as `env.DB`
 - **Movie data:** OMDb API (called server-side)
-- **Barcode scanning:** `@zxing/browser`
+- **Barcode scanning:** `@zxing/browser` (+ `@zxing/library` for decode hints)
 
 ## Local development
 
