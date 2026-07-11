@@ -62,6 +62,18 @@ describe('searchTitles', () => {
     mockFetch({}, { status: 503 });
     await expect(searchTitles(ENV, 'heat')).rejects.toThrow('OMDb request failed (503)');
   });
+
+  it('includes the OMDb error body on non-2xx responses', async () => {
+    mockFetch({ Response: 'False', Error: 'Invalid API key!' }, { status: 401 });
+    await expect(searchTitles(ENV, 'heat')).rejects.toThrow(
+      'OMDb request failed (401): Invalid API key!'
+    );
+  });
+
+  it('handles non-JSON error bodies on non-2xx responses', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('gateway error', { status: 502 }));
+    await expect(searchTitles(ENV, 'heat')).rejects.toThrow('OMDb request failed (502)');
+  });
 });
 
 describe('getByImdbId', () => {
