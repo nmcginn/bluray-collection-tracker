@@ -91,7 +91,10 @@ Never commit `.dev.vars`.
 
 - `npm run dev` — Vite dev server + `wrangler pages dev` for functions/D1 locally.
 - `npm run build` — build the frontend (`vite build`).
-- `npm run deploy` — build + `wrangler pages deploy` (or via Git-connected auto-deploy).
+- `npm run deploy` — build + `wrangler pages deploy` manually. Pushes to `master`
+  also auto-deploy via GitHub Actions (`.github/workflows/deploy.yml`: test →
+  build → D1 migrations → deploy, authenticated by the `CLOUDFLARE_API_TOKEN` /
+  `CLOUDFLARE_ACCOUNT_ID` repo secrets).
 - `npm run db:migrate` — apply D1 migrations (`wrangler d1 migrations apply`);
   `db:migrate:local` targets the local D1.
 - `npm test` — run the vitest unit tests (`functions/_lib/*.test.js`).
