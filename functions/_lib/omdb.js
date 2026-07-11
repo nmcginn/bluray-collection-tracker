@@ -28,7 +28,19 @@ async function callOmdb(env, params) {
     throw new OmdbError('Could not reach OMDb');
   }
   if (!res.ok) {
-    throw new OmdbError(`OMDb request failed (${res.status})`);
+    // OMDb sends errors like "Invalid API key!" / "Request limit reached!" as
+    // JSON alongside the 4xx status — surface them so failures are diagnosable.
+    let detail;
+    try {
+      detail = (await res.json()).Error;
+    } catch {
+      // non-JSON body; fall back to the status-only message
+    }
+    throw new OmdbError(
+      detail
+        ? `OMDb request failed (${res.status}): ${detail}`
+        : `OMDb request failed (${res.status})`
+    );
   }
   return res.json();
 }
