@@ -94,5 +94,8 @@ export async function lookupBarcode(env, barcode) {
   if (res.ok || res.status === 404) {
     return null;
   }
-  throw new UpcError(`Barcode lookup failed (${res.status})`);
+  // Pass the provider's own message through (e.g. UPCitemdb's "exceed limit"
+  // or "invalid query") — it names the real cause better than the bare status.
+  const detail = data && data.message ? `: ${data.message}` : '';
+  throw new UpcError(`Barcode lookup failed (${res.status}${detail})`);
 }

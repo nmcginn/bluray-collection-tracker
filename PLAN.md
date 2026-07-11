@@ -115,6 +115,15 @@ All data routes require a valid session cookie (401 otherwise).
 - [x] Fallback: if UPC lookup fails, show the barcode and route to title search
       (the barcode stays attached to whatever is added next).
 - [x] Store the `barcode` on the saved row.
+- [x] **Scan reliability (mobile):** request 1080p-ideal video (default 640×480 is
+      too coarse for EAN-13 bars), set zxing `TRY_HARDER` (scans more rows and the
+      90°-rotated frame) with formats restricted to UPC/EAN, ask for continuous
+      autofocus where the browser exposes it, and add a "Switch camera" button for
+      multi-lens phones that start on a lens that can't focus up close.
+- [x] **Scan diagnostics:** scanner + lookup events are logged to an in-memory ring
+      buffer (`src/lib/diag.js`) and surfaced by a subtle "Developer info" panel in
+      the Add Movie view (`src/components/DevInfo.jsx`) with a copy-report button,
+      so failures can be reported from a phone without remote debugging.
 
 ### Phase 6 — Deploy & polish
 - [ ] Connect repo to Cloudflare Pages (auto-deploy on push) or `wrangler pages deploy`.
@@ -145,5 +154,15 @@ All data routes require a valid session cookie (401 otherwise).
   and use Web APIs (`fetch`, `crypto.subtle`).
 - **Camera needs HTTPS:** browsers require HTTPS (or `localhost`) for camera access;
   Cloudflare Pages serves HTTPS by default, so this is covered in production.
+  Testing from a phone against a LAN dev server over `http://` will fail — the
+  Developer info panel shows `Secure context: false` in that case.
+- **Phone camera/lens quirks:** `facingMode: environment` can land on a fixed-focus
+  or ultra-wide rear lens on multi-camera phones; the scanner's "Switch camera"
+  button and the `camera-started` diagnostics event (label, resolution, focus
+  modes) exist to diagnose exactly this.
+- **UPCitemdb trial from Workers:** the keyless trial endpoint rate-limits by IP,
+  and Cloudflare egress IPs are shared, so trial lookups may 403/429 in production
+  even on first use. The lookup error now includes the provider's status/message;
+  setting `UPC_PROVIDER_KEY` avoids the shared-IP pool.
 - **D1 free tier:** generous for personal use (rows read/written per day); revisit
   if usage grows.

@@ -55,6 +55,10 @@ Deployed entirely on **Cloudflare's free tier**:
 - **Metadata sources are abstracted.** OMDb and the UPC provider sit behind small
   helpers (e.g. `functions/_lib/omdb.js`, `functions/_lib/upc.js`) so a source can be
   swapped without touching route handlers.
+- **Scan diagnostics are session-local.** Scanner and barcode-lookup events are
+  logged via `src/lib/diag.js` (in-memory ring buffer, never sent anywhere) and
+  surfaced by the "Developer info" panel (`src/components/DevInfo.jsx`) in the Add
+  Movie view. Log new scan-flow failure modes there with `logDiag(type, data)`.
 - **Keep it simple.** Personal tool — prefer straightforward code over abstraction.
   No ORM, no client state library unless a real need appears.
 
