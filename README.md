@@ -33,9 +33,14 @@ scanned barcode with the movie you pick.
 ### Troubleshooting scanning
 
 The scanner requests 1080p video, restricts decoding to UPC/EAN with zxing's
-`TRY_HARDER` mode (handles rotated barcodes), asks for continuous autofocus,
-and offers a **Switch camera** button on multi-lens phones (some start on a
-lens that can't focus at barcode distance). If scanning still fails, tap the
+`TRY_HARDER` mode (handles rotated barcodes), and asks for continuous autofocus.
+On multi-lens phones it picks the starting lens from the camera labels rather
+than taking the browser default (which is often an ultra-wide that can't focus
+at barcode distance): rear-facing first, ultra-wide/telephoto last, lowest
+Android camera index first — so "camera2 0, facing back" wins. Whichever lens
+actually decodes a barcode is remembered in `localStorage` and used first next
+time, and the **Switch camera** button (which names the live lens) still cycles
+through everything. If scanning still fails, tap the
 small **Developer info** link at the bottom of the Add Movie panel: it shows
 whether the page is a secure context (camera requires HTTPS), which camera and
 resolution are in use, every decode/lookup event, and a **Copy report** button

@@ -120,6 +120,13 @@ All data routes require a valid session cookie (401 otherwise).
       90°-rotated frame) with formats restricted to UPC/EAN, ask for continuous
       autofocus where the browser exposes it, and add a "Switch camera" button for
       multi-lens phones that start on a lens that can't focus up close.
+- [x] **Initial camera choice (`src/lib/cameras.js`):** enumerate cameras before
+      starting the reader (probing for permission first, since labels are blank
+      until it's granted) and rank them by label — rear before front, plain lens
+      before ultra-wide/telephoto, lowest Android camera index first — instead of
+      accepting the browser's `facingMode: environment` default. A lens that
+      successfully decodes is remembered in `localStorage` and wins the next
+      time; a rejected `deviceId` falls back to the browser default.
 - [x] **Scan diagnostics:** scanner + lookup events are logged to an in-memory ring
       buffer (`src/lib/diag.js`) and surfaced by a subtle "Developer info" panel in
       the Add Movie view (`src/components/DevInfo.jsx`) with a copy-report button,
@@ -172,9 +179,11 @@ All data routes require a valid session cookie (401 otherwise).
   Testing from a phone against a LAN dev server over `http://` will fail — the
   Developer info panel shows `Secure context: false` in that case.
 - **Phone camera/lens quirks:** `facingMode: environment` can land on a fixed-focus
-  or ultra-wide rear lens on multi-camera phones; the scanner's "Switch camera"
-  button and the `camera-started` diagnostics event (label, resolution, focus
-  modes) exist to diagnose exactly this.
+  or ultra-wide rear lens on multi-camera phones. The scanner now ranks cameras by
+  label and starts on the most likely one (`src/lib/cameras.js`); the "Switch
+  camera" button and the `camera-picked` / `camera-started` diagnostics events
+  (choice, available labels, resolution, focus modes) cover the devices whose
+  labels don't fit the heuristic.
 - **UPCitemdb trial from Workers:** the keyless trial endpoint rate-limits by IP,
   and Cloudflare egress IPs are shared, so trial lookups may 403/429 in production
   even on first use. The lookup error now includes the provider's status/message;
