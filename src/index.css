@@ -233,6 +233,12 @@ button:disabled {
   display: block;
 }
 
+/* Which lens is live, so a camera that won't focus is easy to identify. */
+.scanner-camera {
+  display: block;
+  opacity: 0.75;
+}
+
 .scanner-controls {
   display: flex;
   align-items: center;

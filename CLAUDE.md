@@ -29,7 +29,9 @@ Deployed entirely on **Cloudflare's free tier**:
   SQLite file or `better-sqlite3`.
 - **Movie metadata:** [TMDB API](https://developer.themoviedb.org/docs) — called from
   the Worker (server-side `fetch`) so the API key never reaches the browser.
-- **Barcode scanning:** `@zxing/browser` in the browser (camera → UPC/EAN string).
+- **Barcode scanning:** `@zxing/browser` in the browser (camera → UPC/EAN string);
+  which lens it starts on is decided by `src/lib/cameras.js`, not by the browser's
+  `facingMode: environment` default (see below).
 - **UPC → title lookup:** a pluggable provider called from the Worker (currently
   **UPCitemdb**: keyless trial endpoint by default, paid endpoint when
   `UPC_PROVIDER_KEY` is set). TMDB **cannot** resolve a UPC, so this
@@ -56,6 +58,11 @@ Deployed entirely on **Cloudflare's free tier**:
   helpers (e.g. `functions/_lib/tmdb.js`, `functions/_lib/upc.js`) so a source can be
   swapped without touching route handlers. Movies are keyed by TMDB's numeric movie
   id (`tmdb_id`) end to end — API payloads, D1 rows, and React list keys.
+- **Camera choice is label-driven and pure.** Ranking lives in `src/lib/cameras.js`
+  (rear before front, plain lens before ultra-wide/telephoto, lowest Android camera
+  index first) with unit tests; `BarcodeScanner.jsx` only wires it to
+  `enumerateDevices`, the switch button, and the `localStorage` memory of the lens
+  that last decoded. Add new device quirks to the ranking helper, with a test.
 - **Scan diagnostics are session-local.** Scanner and barcode-lookup events are
   logged via `src/lib/diag.js` (in-memory ring buffer, never sent anywhere) and
   surfaced by the "Developer info" panel (`src/components/DevInfo.jsx`) in the Add

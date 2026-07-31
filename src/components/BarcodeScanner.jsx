@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { BrowserMultiFormatOneDReader, BarcodeFormat } from '@zxing/browser';
 import { DecodeHintType, NotFoundException } from '@zxing/library';
 import { logDiag } from '../lib/diag.js';
+import {
+  cameraDisplayName,
+  loadPreferredCamera,
+  pickInitialCamera,
+  savePreferredCamera,
+} from '../lib/cameras.js';
 
 // Camera needs HTTPS (or localhost) — see PLAN.md; Pages serves HTTPS in prod.
 const BARCODE_RE = /^\d{8,14}$/; // UPC-A/EAN-8/EAN-13 lengths
@@ -27,6 +33,12 @@ function videoConstraints(deviceId) {
     : { ...base, facingMode: { ideal: 'environment' } };
 }
 
+function cameraNameFor(cameras, deviceId) {
+  if (!deviceId) return 'browser default';
+  const found = cameras.find((c) => c.deviceId === deviceId);
+  return found ? found.label || '(no label)' : deviceId;
+}
+
 function messageFor(err) {
   if (err && err.name === 'NotAllowedError') {
     return 'Camera access was denied. Allow camera access for this site and try again.';
@@ -50,11 +62,67 @@ export default function BarcodeScanner({ onScan }) {
   const [error, setError] = useState(null);
   const [cameras, setCameras] = useState([]);
   const [selectedId, setSelectedId] = useState(null); // null = browser default rear camera
-  // The deviceId actually in use (from the track), so the switch button knows
-  // where in the camera list it is even before the user has picked one.
-  const activeIdRef = useRef(null);
+  // Gate on the initial pick below: without it the reader would start on the
+  // browser default first and then restart on our choice.
+  const [picked, setPicked] = useState(false);
+  // The camera actually in use (from the track), so the switch button knows
+  // where in the list it is and so a successful scan can be remembered.
+  const activeCameraRef = useRef(null);
+
+  // Pick the starting camera before the reader runs. Labels are blank until
+  // camera permission is granted, so open a throwaway stream first when needed.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function listCameras() {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      return devices.filter((d) => d.kind === 'videoinput');
+    }
+
+    async function choose() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return null;
+      let inputs = await listCameras();
+      if (inputs.length === 0 || !inputs.some((d) => d.label)) {
+        const probe = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+        });
+        probe.getTracks().forEach((track) => track.stop());
+        inputs = await listCameras();
+      }
+      if (cancelled) return null;
+      setCameras(inputs);
+      const remembered = loadPreferredCamera();
+      const chosen = pickInitialCamera(inputs, remembered);
+      logDiag('camera-picked', {
+        chosen: cameraNameFor(inputs, chosen),
+        remembered: remembered ? remembered.label || remembered.deviceId : null,
+        available: inputs.map((d) => d.label || '(no label)'),
+      });
+      return chosen;
+    }
+
+    choose()
+      .then((chosen) => {
+        if (cancelled) return;
+        if (chosen) setSelectedId(chosen);
+        setPicked(true);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        // Enumeration failed (usually denied permission). Let the reader try the
+        // browser default anyway — it surfaces the real error if there is one.
+        logDiag('camera-pick-failed', { name: err && err.name, message: err && err.message });
+        setPicked(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
+    if (!picked) return undefined;
+
     const reader = new BrowserMultiFormatOneDReader(HINTS);
     let controls = null;
     let done = false;
@@ -88,6 +156,9 @@ export default function BarcodeScanner({ onScan }) {
           done = true;
           ctl.stop();
           logDiag('scan-decoded', { text, format });
+          // This lens demonstrably decodes on this device — start on it next
+          // time, whatever the label ranking would have said.
+          savePreferredCamera(activeCameraRef.current);
           onScanRef.current(text);
         }
       )
@@ -102,7 +173,7 @@ export default function BarcodeScanner({ onScan }) {
         const track = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
         if (track) {
           const settings = track.getSettings ? track.getSettings() : {};
-          activeIdRef.current = settings.deviceId || null;
+          activeCameraRef.current = { deviceId: settings.deviceId || null, label: track.label || '' };
           const caps = track.getCapabilities ? track.getCapabilities() : {};
           logDiag('camera-started', {
             label: track.label,
@@ -136,7 +207,15 @@ export default function BarcodeScanner({ onScan }) {
           .catch(() => {});
       })
       .catch((err) => {
+        if (done) return;
         logDiag('camera-error', { name: err && err.name, message: err && err.message });
+        // A specific deviceId can be rejected (device busy, id gone stale after
+        // a permission reset) — fall back to the browser default rather than
+        // stranding the user on an error.
+        if (selectedId) {
+          setSelectedId(null);
+          return;
+        }
         setError(messageFor(err));
       });
 
@@ -144,18 +223,22 @@ export default function BarcodeScanner({ onScan }) {
       done = true;
       if (controls) controls.stop();
     };
-  }, [selectedId]);
+  }, [picked, selectedId]);
 
   function switchCamera() {
     const ids = cameras.map((c) => c.deviceId);
     if (ids.length < 2) return;
-    const current = selectedId || activeIdRef.current;
+    const active = activeCameraRef.current;
+    const current = selectedId || (active && active.deviceId);
     const next = ids[(ids.indexOf(current) + 1) % ids.length];
-    const label = cameras.find((c) => c.deviceId === next)?.label || '(no label)';
-    logDiag('camera-switch', { to: label });
+    logDiag('camera-switch', { to: cameraNameFor(cameras, next) });
     setError(null);
     setSelectedId(next);
   }
+
+  const activeIndex = cameras.findIndex(
+    (c) => c.deviceId === (selectedId || (activeCameraRef.current && activeCameraRef.current.deviceId))
+  );
 
   if (error) {
     return <p className="error">{error}</p>;
@@ -166,7 +249,15 @@ export default function BarcodeScanner({ onScan }) {
       {/* muted + playsInline keep mobile browsers from blocking/fullscreening playback */}
       <video ref={videoRef} className="scanner-video" muted playsInline />
       <div className="scanner-controls">
-        <p className="tagline">Point the camera at the disc barcode…</p>
+        <p className="tagline">
+          Point the camera at the disc barcode…
+          {cameras.length > 1 && activeIndex >= 0 && (
+            <span className="scanner-camera">
+              {cameraDisplayName(cameras[activeIndex], activeIndex)} ({activeIndex + 1} of{' '}
+              {cameras.length})
+            </span>
+          )}
+        </p>
         {cameras.length > 1 && (
           <button type="button" onClick={switchCamera}>
             Switch camera
