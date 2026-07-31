@@ -1,5 +1,5 @@
 import { requireAuth } from '../_lib/auth.js';
-import { searchTitles, OmdbError } from '../_lib/omdb.js';
+import { searchTitles, TmdbError } from '../_lib/tmdb.js';
 
 export async function onRequestGet(context) {
   const unauthorized = await requireAuth(context);
@@ -15,7 +15,7 @@ export async function onRequestGet(context) {
     const results = await searchTitles(env, title.trim());
     return Response.json({ results });
   } catch (err) {
-    if (err instanceof OmdbError) {
+    if (err instanceof TmdbError) {
       return Response.json({ error: err.message }, { status: 502 });
     }
     return Response.json({ error: 'Search failed' }, { status: 500 });

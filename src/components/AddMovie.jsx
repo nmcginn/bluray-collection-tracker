@@ -76,11 +76,11 @@ export default function AddMovie({ ownedIds, onAdded }) {
     setScanNote(null);
   }
 
-  async function handleAdd(imdbId) {
-    setAddingId(imdbId);
+  async function handleAdd(tmdbId) {
+    setAddingId(tmdbId);
     setError(null);
     try {
-      const res = await addMovie(imdbId, barcode);
+      const res = await addMovie(tmdbId, barcode);
       clearBarcode();
       onAdded(res.movie);
     } catch (err) {
@@ -147,9 +147,9 @@ export default function AddMovie({ ownedIds, onAdded }) {
           {results && results.length > 0 && (
             <ul className="add-movie-results">
               {results.map((result) => {
-                const owned = ownedIds.has(result.imdb_id);
+                const owned = ownedIds.has(result.tmdb_id);
                 return (
-                  <li key={result.imdb_id} className="add-movie-result">
+                  <li key={result.tmdb_id} className="add-movie-result">
                     <div className="movie-poster small">
                       {result.poster_url ? (
                         <img src={result.poster_url} alt={`${result.title} poster`} />
@@ -163,10 +163,10 @@ export default function AddMovie({ ownedIds, onAdded }) {
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleAdd(result.imdb_id)}
-                      disabled={owned || addingId === result.imdb_id}
+                      onClick={() => handleAdd(result.tmdb_id)}
+                      disabled={owned || addingId === result.tmdb_id}
                     >
-                      {owned ? 'Owned' : addingId === result.imdb_id ? 'Adding…' : 'Add'}
+                      {owned ? 'Owned' : addingId === result.tmdb_id ? 'Adding…' : 'Add'}
                     </button>
                   </li>
                 );

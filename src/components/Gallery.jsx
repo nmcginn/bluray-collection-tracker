@@ -5,7 +5,7 @@ import MovieDetail from './MovieDetail.jsx';
 const SORTS = {
   added: (a, b) => (b.added_at || '').localeCompare(a.added_at || '') || b.id - a.id,
   title: (a, b) => a.title.localeCompare(b.title),
-  // Year strings come from OMDb ("1999"); newest first, unknown years last.
+  // Year strings come from TMDB ("1999"); newest first, unknown years last.
   year: (a, b) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0),
 };
 

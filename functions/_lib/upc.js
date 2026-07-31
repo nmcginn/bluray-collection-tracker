@@ -2,7 +2,7 @@
 // helper so the provider can be swapped without touching route handlers.
 // The free trial endpoint needs no key; setting UPC_PROVIDER_KEY switches to
 // the paid endpoint. A Blu-ray barcode only identifies the retail product, so
-// callers still have to search OMDb with the (cleaned) product title.
+// callers still have to search TMDB with the (cleaned) product title.
 
 const TRIAL_URL = 'https://api.upcitemdb.com/prod/trial/lookup';
 const PAID_URL = 'https://api.upcitemdb.com/prod/v1/lookup';
@@ -14,7 +14,7 @@ export function isValidBarcode(value) {
 }
 
 // Retail product names are noisy ("The Matrix (Blu-ray) [4K UHD] Widescreen").
-// Strip packaging/format words so the remainder works as an OMDb search term.
+// Strip packaging/format words so the remainder works as a TMDB search term.
 const NOISE_WORDS = new RegExp(
   '\\b(' +
     [

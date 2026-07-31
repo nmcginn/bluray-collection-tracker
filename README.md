@@ -10,14 +10,20 @@ for architecture and conventions.
 
 ## Status
 
-**All application code is complete (Phases 0-6).** Password-gated auth, a
+**All application code is complete (Phases 0-7).** Password-gated auth, a
 D1-backed collection API, a poster gallery with search, sort (recently added /
 title / year) and a genre filter, a movie detail view, an "Add movie" flow that
-searches OMDb by title, a barcode scan flow (camera → UPC lookup via UPCitemdb
-→ OMDb candidates → confirm), and unit tests for the function helpers
+searches TMDB by title, a barcode scan flow (camera → UPC lookup via UPCitemdb
+→ TMDB candidates → confirm), and unit tests for the function helpers
 (`npm test`). Pushes to `master` auto-deploy via GitHub Actions once the two
 repository secrets below are set. What's left is the one-time Cloudflare setup
 below. See [`PLAN.md`](./PLAN.md) for the full phase checklist.
+
+> **Upgrading from the OMDb version:** movies are now keyed by TMDB's numeric
+> movie id instead of an IMDb id, and there is no offline mapping between the
+> two, so `migrations/0002_switch_to_tmdb.sql` **rebuilds the `movies` table and
+> drops any existing rows** — re-add those titles through the app. Replace the
+> `OMDB_API_KEY` secret with `TMDB_API_KEY` before deploying.
 
 Barcode lookups use UPCitemdb's keyless trial endpoint by default (rate-limited
 to ~100/day); set `UPC_PROVIDER_KEY` to use the paid endpoint instead. If a
@@ -41,7 +47,7 @@ automatically.
 - **Frontend:** React + Vite (static, served by Cloudflare Pages)
 - **API:** Cloudflare Pages Functions (Workers runtime) in `functions/`
 - **Database:** Cloudflare D1 (SQLite), bound as `env.DB`
-- **Movie data:** OMDb API (called server-side)
+- **Movie data:** TMDB API (called server-side)
 - **Barcode scanning:** `@zxing/browser` (+ `@zxing/library` for decode hints)
 
 ## Local development
@@ -52,8 +58,9 @@ automatically.
    npm install
    ```
 
-2. Copy local secrets and fill them in (a real `OMDB_API_KEY` is required for
-   search/add to work — get a free one at https://www.omdbapi.com/apikey.aspx):
+2. Copy local secrets and fill them in (a real `TMDB_API_KEY` is required for
+   search/add to work — request a free v3 API key at
+   https://www.themoviedb.org/settings/api):
 
    ```sh
    cp .dev.vars.example .dev.vars
@@ -75,7 +82,7 @@ One-time setup:
 ```sh
 wrangler d1 create bluray-tracker-db   # paste the database_id into wrangler.toml
 npm run db:migrate                      # apply migrations to the production DB
-wrangler pages secret put OMDB_API_KEY
+wrangler pages secret put TMDB_API_KEY
 wrangler pages secret put UPC_PROVIDER_KEY   # optional — omit to use the trial endpoint
 wrangler pages secret put APP_PASSWORD
 wrangler pages secret put SESSION_SECRET     # long random string, e.g. `openssl rand -hex 32`
@@ -107,7 +114,11 @@ Camera-based scanning requires HTTPS, which Pages provides by default.
 |---------|-------------|
 | `npm run dev` | Frontend + Functions/D1 locally |
 | `npm run build` | Build the frontend to `dist/` |
-| `npm test` | Run the vitest unit tests (auth/OMDb/UPC helpers) |
+| `npm test` | Run the vitest unit tests (auth/TMDB/UPC helpers) |
 | `npm run deploy` | Build and deploy to Cloudflare Pages |
 | `npm run db:migrate` | Apply D1 migrations (remote) |
 | `npm run db:migrate:local` | Apply D1 migrations (local) |
+
+## Attribution
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.

@@ -35,6 +35,13 @@ body {
   gap: 0.75rem;
 }
 
+.app-footer {
+  margin-top: 3rem;
+  color: #6c6c78;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
 button {
   font: inherit;
   background: #2a2e38;

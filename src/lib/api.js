@@ -51,10 +51,10 @@ export function searchTitles(title) {
   return request(`/api/search?title=${encodeURIComponent(title)}`);
 }
 
-export function addMovie(imdbId, barcode = null) {
+export function addMovie(tmdbId, barcode = null) {
   return request('/api/movies', {
     method: 'POST',
-    body: JSON.stringify({ imdb_id: imdbId, barcode }),
+    body: JSON.stringify({ tmdb_id: tmdbId, barcode }),
   });
 }
 

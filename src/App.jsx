@@ -25,7 +25,7 @@ export default function App() {
       .finally(() => setLoadingMovies(false));
   }, [authed]);
 
-  const ownedIds = useMemo(() => new Set(movies.map((m) => m.imdb_id)), [movies]);
+  const ownedIds = useMemo(() => new Set(movies.map((m) => m.tmdb_id)), [movies]);
 
   if (authed === null) {
     return (
@@ -73,6 +73,10 @@ export default function App() {
         error={moviesError}
         onDeleted={handleDeleted}
       />
+      {/* Attribution required by TMDB's API terms of use. */}
+      <footer className="app-footer">
+        This product uses the TMDB API but is not endorsed or certified by TMDB.
+      </footer>
     </main>
   );
 }
