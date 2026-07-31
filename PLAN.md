@@ -6,7 +6,7 @@ collection, deployed on Cloudflare's free tier behind a password gate. See
 
 ## Goals
 
-- Add movies by **title** (search OMDb, pick the right result).
+- Add movies by **title** (search TMDB, pick the right result).
 - Add movies by **scanning a barcode** with the device camera.
 - Browse owned titles in a **poster gallery**.
 - **Search/filter** and **delete** from the gallery.
@@ -20,10 +20,10 @@ collection, deployed on Cloudflare's free tier behind a password gate. See
 - **Database:** Cloudflare D1 (SQLite-compatible), via the `env.DB` binding.
 - **Auth:** single password (`APP_PASSWORD`) → signed (HMAC) session cookie.
   Stateless, no accounts, no session store.
-- **Metadata:** OMDb, called from the Worker so the key stays server-side.
+- **Metadata:** TMDB, called from the Worker so the key stays server-side.
 - **Barcode reality check:** A Blu-ray barcode is a **UPC/EAN** that identifies a
-  retail product, not an IMDb title. OMDb cannot look up a UPC. So the scan flow is:
-  `camera → barcode digits → UPC provider → product title → OMDb search → user
+  retail product, not a movie title. TMDB cannot look up a UPC. So the scan flow is:
+  `camera → barcode digits → UPC provider → product title → TMDB search → user
   confirms match → save`. The UPC step is imperfect, so the UI must let the user
   correct/confirm the matched title before saving.
 
@@ -44,17 +44,17 @@ D1 `movies` table (one row per owned title):
 | column        | type    | notes                                    |
 |---------------|---------|------------------------------------------|
 | id            | INTEGER | primary key                              |
-| imdb_id       | TEXT    | OMDb `imdbID`, UNIQUE (prevents dupes)   |
+| tmdb_id       | INTEGER | TMDB movie id, UNIQUE (prevents dupes)   |
 | title         | TEXT    |                                          |
-| year          | TEXT    |                                          |
-| rated         | TEXT    |                                          |
-| runtime       | TEXT    |                                          |
-| genre         | TEXT    |                                          |
-| director      | TEXT    |                                          |
-| actors        | TEXT    |                                          |
-| plot          | TEXT    |                                          |
-| poster_url    | TEXT    | nullable                                 |
-| imdb_rating   | TEXT    |                                          |
+| year          | TEXT    | from TMDB `release_date`                 |
+| rated         | TEXT    | US certification, nullable               |
+| runtime       | TEXT    | e.g. "170 min"                           |
+| genre         | TEXT    | comma-joined TMDB genre names            |
+| director      | TEXT    | from credits crew                        |
+| actors        | TEXT    | top 4 billed cast                        |
+| plot          | TEXT    | TMDB `overview`                          |
+| poster_url    | TEXT    | nullable; absolute TMDB image CDN URL    |
+| tmdb_rating   | TEXT    | `vote_average`, one decimal              |
 | barcode       | TEXT    | nullable; UPC if added via scan          |
 | added_at      | TEXT    | ISO timestamp                            |
 
@@ -65,10 +65,10 @@ All data routes require a valid session cookie (401 otherwise).
 - `POST /api/login` — check password, set signed session cookie.
 - `POST /api/logout` — clear the cookie.
 - `GET  /api/movies?q=<search>` — list owned movies, optional filter.
-- `POST /api/movies` — add a movie by `imdbID` (function fetches full OMDb details).
+- `POST /api/movies` — add a movie by `tmdb_id` (function fetches full TMDB details).
 - `DELETE /api/movies/:id` — remove a movie.
-- `GET  /api/search?title=<title>` — proxy OMDb title search (returns candidates).
-- `GET  /api/lookup?barcode=<upc>` — UPC provider → product title → OMDb candidates.
+- `GET  /api/search?title=<title>` — proxy TMDB title search (returns candidates).
+- `GET  /api/lookup?barcode=<upc>` — UPC provider → product title → TMDB candidates.
 
 ---
 
@@ -88,7 +88,7 @@ All data routes require a valid session cookie (401 otherwise).
 - [x] Login page; unauthenticated UI redirects to it; logout button.
 
 ### Phase 2 — Database & collection API
-- [x] D1 migration for `movies` (with UNIQUE `imdb_id`).
+- [x] D1 migration for `movies` (with UNIQUE `tmdb_id`).
 - [x] `functions/_lib/db.js` helpers over `env.DB`.
 - [x] `GET /api/movies`, `DELETE /api/movies/:id`, `POST /api/movies`.
 - [x] Adding a duplicate is a no-op / clear error.
@@ -100,10 +100,10 @@ All data routes require a valid session cookie (401 otherwise).
 - [x] Empty state ("No movies yet — add one").
 
 ### Phase 4 — Add by title
-- [x] OMDb helper (`functions/_lib/omdb.js`) + `GET /api/search`.
+- [x] TMDB helper (`functions/_lib/tmdb.js`) + `GET /api/search`.
 - [x] "Add movie" UI: type title → candidate results (poster, year) → pick →
       `POST /api/movies` → appears in gallery.
-- [x] Handle no-results, OMDb errors, duplicate-already-owned.
+- [x] Handle no-results, TMDB errors, duplicate-already-owned.
 
 ### Phase 5 — Add by barcode scan
 - [x] Choose + integrate UPC provider (`functions/_lib/upc.js`) + `GET /api/lookup`.
@@ -131,15 +131,25 @@ All data routes require a valid session cookie (401 otherwise).
       `wrangler pages deploy`). *(Owner action remaining: add the
       `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` repo secrets — steps in
       README's deploy section.)*
-- [ ] Set production secrets (`wrangler pages secret put` for OMDb/UPC/password/session).
+- [ ] Set production secrets (`wrangler pages secret put` for TMDB/UPC/password/session).
       *(Owner action — documented in README; UPC key is optional.)*
 - [ ] Apply D1 migrations to the production database (`npm run db:migrate` once,
       or let the deploy workflow do it). *(Owner action — documented in README.)*
 - [x] Loading / error states across all flows; movie detail view (click a card
       for plot, genre, director, cast, rating, barcode, date added).
 - [x] Sort options (title, year, date added) and genre filter.
-- [x] Basic tests for functions/helpers (`npm test`, vitest — auth, OMDb, UPC);
+- [x] Basic tests for functions/helpers (`npm test`, vitest — auth, TMDB, UPC);
       README with setup + deploy steps.
+
+### Phase 7 — Migrate metadata source to TMDB
+- [x] Replace the OMDb helper with `functions/_lib/tmdb.js` (search, details with
+      `append_to_response=credits,release_dates`, absolute poster CDN URLs) and
+      repoint `/api/search`, `/api/lookup`, `POST /api/movies`.
+- [x] Rekey the collection on `tmdb_id` (`migrations/0002_switch_to_tmdb.sql`
+      rebuilds `movies`; `imdb_rating` → `tmdb_rating`) and update the frontend's
+      owned-set, list keys and detail labels to match.
+- [x] Swap the `OMDB_API_KEY` secret for `TMDB_API_KEY` across config and docs.
+- [x] Add the TMDB attribution line required by their API terms.
 
 ## Out of scope (for now)
 
@@ -151,8 +161,10 @@ All data routes require a valid session cookie (401 otherwise).
 ## Risks / open questions
 
 - **UPC match quality:** product databases return noisy names; the confirmation
-  step is essential. May need fuzzy-matching product titles against OMDb results.
-- **OMDb limits:** free tier is 1,000 requests/day — fine for personal use.
+  step is essential. May need fuzzy-matching product titles against TMDB results.
+- **TMDB limits:** no published daily cap on the free key, but requests are rate
+  limited (~50/sec) — far above what a personal collection needs. Their API terms
+  require the attribution line rendered in the app footer.
 - **Workers runtime constraints:** no Node built-ins; keep deps Workers-compatible
   and use Web APIs (`fetch`, `crypto.subtle`).
 - **Camera needs HTTPS:** browsers require HTTPS (or `localhost`) for camera access;

@@ -1,6 +1,6 @@
 import { requireAuth } from '../../_lib/auth.js';
 import { listMovies, insertMovie } from '../../_lib/db.js';
-import { getByImdbId, OmdbError } from '../../_lib/omdb.js';
+import { getMovieDetails, TmdbError } from '../../_lib/tmdb.js';
 import { isValidBarcode } from '../../_lib/upc.js';
 
 export async function onRequestGet(context) {
@@ -31,9 +31,10 @@ export async function onRequestPost(context) {
     return Response.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
-  const imdbId = body && body.imdb_id;
-  if (typeof imdbId !== 'string' || imdbId.trim() === '') {
-    return Response.json({ error: 'imdb_id is required' }, { status: 400 });
+  // TMDB movie ids are positive integers; accept them as a number or a string.
+  const tmdbId = Number(body && body.tmdb_id);
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) {
+    return Response.json({ error: 'tmdb_id is required' }, { status: 400 });
   }
 
   // Optional: set when the movie was added via the barcode scan flow.
@@ -44,9 +45,9 @@ export async function onRequestPost(context) {
 
   let details;
   try {
-    details = await getByImdbId(env, imdbId.trim());
+    details = await getMovieDetails(env, tmdbId);
   } catch (err) {
-    if (err instanceof OmdbError) {
+    if (err instanceof TmdbError) {
       return Response.json({ error: err.message }, { status: 502 });
     }
     return Response.json({ error: 'Failed to fetch movie details' }, { status: 500 });

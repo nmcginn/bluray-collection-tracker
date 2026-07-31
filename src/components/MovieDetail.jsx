@@ -20,7 +20,7 @@ export default function MovieDetail({ movie, onClose }) {
     ['Genre', movie.genre],
     ['Director', movie.director],
     ['Cast', movie.actors],
-    ['IMDb rating', movie.imdb_rating && `${movie.imdb_rating} / 10`],
+    ['TMDB rating', movie.tmdb_rating && `${movie.tmdb_rating} / 10`],
     ['Barcode', movie.barcode],
     ['Added', added],
   ].filter(([, value]) => Boolean(value));

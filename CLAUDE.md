@@ -27,21 +27,21 @@ Deployed entirely on **Cloudflare's free tier**:
 - **Database:** **Cloudflare D1** (SQLite-compatible), accessed via the `env.DB`
   binding in functions (`env.DB.prepare(...).bind(...).all()`), **not** a local
   SQLite file or `better-sqlite3`.
-- **Movie metadata:** [OMDb API](https://www.omdbapi.com/) — called from the Worker
-  (server-side `fetch`) so the API key never reaches the browser.
+- **Movie metadata:** [TMDB API](https://developer.themoviedb.org/docs) — called from
+  the Worker (server-side `fetch`) so the API key never reaches the browser.
 - **Barcode scanning:** `@zxing/browser` in the browser (camera → UPC/EAN string).
 - **UPC → title lookup:** a pluggable provider called from the Worker (currently
   **UPCitemdb**: keyless trial endpoint by default, paid endpoint when
-  `UPC_PROVIDER_KEY` is set). OMDb **cannot** resolve a UPC, so this
+  `UPC_PROVIDER_KEY` is set). TMDB **cannot** resolve a UPC, so this
   product-database lookup turns the scanned barcode into a title we can then
-  search in OMDb.
+  search in TMDB.
 
 ## Architecture & conventions
 
 - **Workers runtime, not Node.** Functions run on V8. No `fs`, no `process.env` (use
   the `env` binding passed to each function), no `better-sqlite3`. Use `fetch`,
   `crypto.subtle`, and Web APIs. Keep dependencies Workers-compatible.
-- **Secrets live in Cloudflare, never in the browser or git.** OMDb key, UPC key,
+- **Secrets live in Cloudflare, never in the browser or git.** TMDB key, UPC key,
   the app password, and the cookie-signing secret are Cloudflare secrets / env
   vars, read from `env` inside functions. All external API calls happen in the
   Worker.
@@ -49,12 +49,13 @@ Deployed entirely on **Cloudflare's free tier**:
   `env.APP_PASSWORD` and sets a **signed (HMAC) session cookie** — stateless, no
   session store. Functions verify the cookie before serving data. Keep this in one
   shared helper (e.g. `functions/_lib/auth.js`).
-- **D1 is the source of truth for the collection.** OMDb is only queried when adding
+- **D1 is the source of truth for the collection.** TMDB is only queried when adding
   a title; the movie's details are then stored in D1 so the gallery renders without
   external calls.
-- **Metadata sources are abstracted.** OMDb and the UPC provider sit behind small
-  helpers (e.g. `functions/_lib/omdb.js`, `functions/_lib/upc.js`) so a source can be
-  swapped without touching route handlers.
+- **Metadata sources are abstracted.** TMDB and the UPC provider sit behind small
+  helpers (e.g. `functions/_lib/tmdb.js`, `functions/_lib/upc.js`) so a source can be
+  swapped without touching route handlers. Movies are keyed by TMDB's numeric movie
+  id (`tmdb_id`) end to end — API payloads, D1 rows, and React list keys.
 - **Scan diagnostics are session-local.** Scanner and barcode-lookup events are
   logged via `src/lib/diag.js` (in-memory ring buffer, never sent anywhere) and
   surfaced by the "Developer info" panel (`src/components/DevInfo.jsx`) in the Add
@@ -68,7 +69,7 @@ Deployed entirely on **Cloudflare's free tier**:
 /src             React frontend (components, pages)
 /functions       Cloudflare Pages Functions
   /api           API routes (movies, search, lookup, login)
-  /_lib          shared helpers (auth, omdb, upc, db)
+  /_lib          shared helpers (auth, tmdb, upc, db)
 /migrations      D1 schema migrations (SQL)
 wrangler.toml    Cloudflare config (D1 binding, vars)
 PLAN.md          Phased implementation plan
@@ -79,7 +80,7 @@ PLAN.md          Phased implementation plan
 Local dev uses a `.dev.vars` file (gitignored); production uses
 `wrangler secret put`. Needed values:
 
-- `OMDB_API_KEY` — free key from https://www.omdbapi.com/apikey.aspx
+- `TMDB_API_KEY` — free v3 API key from https://www.themoviedb.org/settings/api
 - `UPC_PROVIDER_KEY` — key for the chosen UPC lookup provider (see PLAN.md)
 - `APP_PASSWORD` — the single login password
 - `SESSION_SECRET` — random string used to sign the session cookie
@@ -105,8 +106,9 @@ Never commit `.dev.vars`.
   network failure) and surface a clear message to the UI.
 - Every data route must verify the session cookie first; unauthenticated requests
   get a 401 and the UI redirects to login.
-- Don't block adding a movie on a poster being available — store what OMDb returns
+- Don't block adding a movie on a poster being available — store what TMDB returns
   and degrade gracefully when fields are missing.
+- TMDB's API terms require attribution; the footer line in `src/App.jsx` covers it.
 - Prefer adding to PLAN.md and checking items off as phases complete.
 - **Keep every `.md` file in lock step with the code, on every change.** Docs are
   relied on here, not an afterthought. When you land a change: check off/update

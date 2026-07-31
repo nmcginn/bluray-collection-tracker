@@ -1,7 +1,7 @@
 // D1 helpers for the `movies` table. Thin wrappers over env.DB — no ORM.
 
 const MOVIE_FIELDS = [
-  'imdb_id',
+  'tmdb_id',
   'title',
   'year',
   'rated',
@@ -11,7 +11,7 @@ const MOVIE_FIELDS = [
   'actors',
   'plot',
   'poster_url',
-  'imdb_rating',
+  'tmdb_rating',
   'barcode',
 ];
 
@@ -43,8 +43,8 @@ export async function insertMovie(env, movie) {
       .first();
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {
-      const existing = await env.DB.prepare('SELECT * FROM movies WHERE imdb_id = ?')
-        .bind(movie.imdb_id)
+      const existing = await env.DB.prepare('SELECT * FROM movies WHERE tmdb_id = ?')
+        .bind(movie.tmdb_id)
         .first();
       const dupErr = new Error('Already in your collection');
       dupErr.code = 'DUPLICATE';

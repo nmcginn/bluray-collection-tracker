@@ -1,8 +1,8 @@
 import { requireAuth } from '../_lib/auth.js';
 import { lookupBarcode, cleanProductTitle, isValidBarcode, UpcError } from '../_lib/upc.js';
-import { searchTitles, OmdbError } from '../_lib/omdb.js';
+import { searchTitles, TmdbError } from '../_lib/tmdb.js';
 
-// Scan flow: barcode → UPC provider → product title → OMDb candidates.
+// Scan flow: barcode → UPC provider → product title → TMDB candidates.
 // Failures always include the barcode (and product title when we got one) so
 // the UI can fall back to a prefilled manual title search.
 export async function onRequestGet(context) {
@@ -42,7 +42,7 @@ export async function onRequestGet(context) {
     const results = await searchTitles(env, query);
     return Response.json({ barcode, product_title: product.title, query, results });
   } catch (err) {
-    const message = err instanceof OmdbError ? err.message : 'Title search failed';
+    const message = err instanceof TmdbError ? err.message : 'Title search failed';
     return Response.json(
       { error: message, barcode, product_title: product.title, query },
       { status: 502 }

@@ -28,7 +28,7 @@ describe('isValidBarcode', () => {
 });
 
 describe('cleanProductTitle', () => {
-  it('strips packaging noise so the name works as an OMDb query', () => {
+  it('strips packaging noise so the name works as a TMDB query', () => {
     expect(cleanProductTitle('The Matrix (Blu-ray) (Widescreen)')).toBe('The Matrix');
     expect(cleanProductTitle('Heat [4K UHD + Digital Copy]')).toBe('Heat');
     expect(cleanProductTitle('Blade Runner: Director\'s Cut Blu-ray')).toBe('Blade Runner');

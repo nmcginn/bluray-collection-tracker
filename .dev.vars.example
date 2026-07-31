@@ -1,7 +1,7 @@
 # Copy this file to `.dev.vars` (gitignored) for local development.
 # In production these are set with: wrangler pages secret put <NAME>
 
-OMDB_API_KEY=your_omdb_key_here
+TMDB_API_KEY=your_tmdb_v3_api_key_here
 # Optional: leave unset to use UPCitemdb's keyless trial endpoint (~100 lookups/day).
 # UPC_PROVIDER_KEY=your_upcitemdb_paid_key_here
 APP_PASSWORD=choose_a_login_password
